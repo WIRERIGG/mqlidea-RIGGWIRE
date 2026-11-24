@@ -208,4 +208,86 @@ public class MqlTradingFixesTest extends BasePlatformTestCase {
         assertTrue(text, text.contains("   if(!OrderSelect(12345, SELECT_BY_TICKET))\n      Print(__FUNCTION__, \": OrderSelect failed, error \", GetLastError());\n   Print(OrderLots());"));
         assertWarningGone("OrderSelect() result ignored");
     }
+
+    // ---------------- D2: trade-context guard ----------------
+
+    public void testGuardBeforeTheTradeStatementInVoidHandler() {
+        String text = apply(new MissingTradeContextCheckInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   Print("tick");
+                   int t = OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0);
+                  }
+                """, GUARD);
+        assertTrue(text, text.contains("   Print(\"tick\");\n   if(!IsTradeAllowed() || IsTradeContextBusy()) return;\n   int t = OrderSend("));
+        assertWarningGone("trade context may be busy");
+    }
+
+    /** Tripwire F6: on a one-line function the guard must land inside the braces. */
+    public void testGuardInsideOneLineFunctionAndOneLineMethod() {
+        String text = apply(new MissingTradeContextCheckInspection(), "ea.mq4",
+                "void OnTick(){ OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); }\n", GUARD);
+        assertEquals("void OnTick(){ if(!IsTradeAllowed() || IsTradeContextBusy()) return; OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); }\n", text);
+
+        String method = apply(new MissingTradeContextCheckInspection(), "ea.mq4",
+                "class CTrader\n  {\npublic:\n   void Close() { OrderClose(1, 0.1, Bid, 3); }\n  };\n", GUARD);
+        assertTrue(method, method.contains("void Close() { if(!IsTradeAllowed() || IsTradeContextBusy()) return; OrderClose(1, 0.1, Bid, 3); }"));
+    }
+
+    public void testGuardInOutOfLineMethod() {
+        String text = apply(new MissingTradeContextCheckInspection(), "ea.mq4", """
+                class CTrader { public: void Open(); };
+                void CTrader::Open()
+                  {
+                   OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0);
+                  }
+                """, GUARD);
+        assertTrue(text, text.contains("  {\n   if(!IsTradeAllowed() || IsTradeContextBusy()) return;\n   OrderSend("));
+    }
+
+    /** Tripwire F2: any non-void return would need an invented value. */
+    public void testNoGuardForNonVoidFunctionsOrConstructors() {
+        String[] codes = {
+                "bool Buy() { return OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0) > 0; }\n",
+                "int Buy() { return OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); }\n",
+                "double Buy() { OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); return 0; }\n",
+                "class CBuy { public: CBuy() { OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); } };\n",
+        };
+        for (String code : codes) {
+            assertEquals(code, List.of(), fixes(new MissingTradeContextCheckInspection(), "ea.mq4", code, GUARD));
+        }
+    }
+
+    /** Tripwire F5: never between an if and its body, never before a case label; one guard covers both arms. */
+    public void testGuardGoesBeforeTheOuterFunctionBodyStatement() {
+        String bracelessIf = apply(new MissingTradeContextCheckInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   if(Bars > 10)
+                      OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0);
+                  }
+                """, GUARD);
+        assertTrue(bracelessIf, bracelessIf.contains("   if(!IsTradeAllowed() || IsTradeContextBusy()) return;\n   if(Bars > 10)\n      OrderSend("));
+
+        String switchCase = apply(new MissingTradeContextCheckInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   int s = 1;
+                   switch(s)
+                     {
+                      case 1: OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); break;
+                     }
+                  }
+                """, GUARD);
+        assertTrue(switchCase, switchCase.contains("   int s = 1;\n   if(!IsTradeAllowed() || IsTradeContextBusy()) return;\n   switch(s)"));
+
+        String ifElse = apply(new MissingTradeContextCheckInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   if(Bars > 10) { OrderSend(Symbol(), OP_BUY, 0.1, Ask, 3, 0, 0); }
+                   else { OrderClose(1, 0.1, Bid, 3); }
+                  }
+                """, GUARD);
+        assertTrue(ifElse, ifElse.contains("   if(!IsTradeAllowed() || IsTradeContextBusy()) return;\n   if(Bars > 10) {"));
+    }
 }

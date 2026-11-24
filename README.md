@@ -21,7 +21,7 @@ Plugin id: `io.riggwire.mql`
 
 |  |  |
 | :-- | :-- |
-| 🛡️ **84 inspections** (83 per-file + 1 cross-file) — 57 on by default, 4 quick-fixes | ✍️ **Member-aware rename** & Find Usages across the `#include` closure |
+| 🛡️ **84 inspections** (83 per-file + 1 cross-file) — 57 on by default, 7 quick-fixes | ✍️ **Member-aware rename** & Find Usages across the `#include` closure |
 | 🔎 **Real resolution** — members, base classes, namespaces, macros, typedefs, 7 stub indexes | ⚙️ **MetaEditor compile** inline, headers included — macOS · Windows · Linux |
 | 📈 **MetaTrader workflow** — backtest run configs, `.set` checks, drift warnings | 🎨 **Completion · formatter · folding · templates · structure view** |
 
@@ -51,7 +51,7 @@ Plugin id: `io.riggwire.mql`
 - **Undeclared names and members**: a variable or type nothing declares, and a member a type doesn't have, for your classes, built-in structures (`dt.hours` on `MqlDateTime`) and `vector`/`matrix`/`complex` (`v.Summ()`); a stray template parameter name outside its template is reported too
 - A cross-file **global inspection**: unused global function across the entire `#include` closure
 - Safety checks are on by default (57); style, naming and complexity checks are opt-in (26)
-- **Quick-fixes** that always emit compilable code: wrap an unchecked `CopyRates`/`CopyBuffer`/`ArrayResize`/`OrderSend` in a failure check, add an `INVALID_HANDLE` guard after handle creation, release global indicator handles in `OnDeinit`, and nullify a pointer after `delete`
+- **Quick-fixes** that always emit compilable code: wrap an unchecked `CopyRates`/`CopyBuffer`/`ArrayResize`/`OrderSend` in a failure check, add an `INVALID_HANDLE` guard after handle creation, release global indicator handles in `OnDeinit`, nullify a pointer after `delete`, and, for MQL4, skip an order whose `OrderSelect` fails, return before trading while the trade context is busy (`void` functions), and call `RefreshRates()` in a loop that reads `Bid`/`Ask`
 - **Suppression** in the editor and in batch **Inspect Code**: *Suppress for function* / *Suppress for file*, and per statement with `//noinspection <id>` on the line above or at the end of the line
 - A background problems logger that writes a Markdown report of the current, profile-enabled findings for the open project (`mql-tasks.md`)
 - **Tools → Generate MQL Inspection Catalog** — a triage document enumerating every inspection
@@ -169,7 +169,7 @@ When you stop typing (or run **Compile Check Now**), the annotator picks the fil
 - **Built-in structure fields** (`dt.hour`) complete and are checked by name, but have no declaration to navigate to.
 - **Quick documentation in MQL5 files** shows nothing for language keywords and preprocessor directives: the bundled language reference is the MQL4 one, and showing nothing beats showing MQL4 behaviour. Function and constant docs work in both dialects.
 - **CLion's MCP `search_symbol`** never finds MQL symbols: CLion sends it to its C++ engine, and the only hook is internal API this plugin won't use. Goto Symbol in the IDE works.
-- **Quick-fixes** cover the four Trading Safety remediations above; more are planned.
+- **Quick-fixes** cover the seven Trading Safety remediations above. A fix is offered only where its rewrite is safe: no `continue` outside a `for` loop that advances in its header, no trade guard in a function that returns a value, and no `RefreshRates()` in a loop body without braces.
 
 > **Note** — earlier versions shipped an experimental AI "code healing" pipeline. It was removed in the 2026.1.0 revamp and is not part of this plugin. The AI-free **Generate MQL Inspection Catalog** action is its only surviving artifact.
 

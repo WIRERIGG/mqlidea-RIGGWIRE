@@ -9,5 +9,12 @@ Reports a trade operation (<code>OrderSend()</code>, <code>OrderClose()</code>, 
     Check <code>IsTradeAllowed()</code> or <code>IsTradeContextBusy()</code> before trading,
     and wait or retry when the context is busy.
 </p>
+<p>
+    Quick-fix (<code>void</code> functions only): <b>Return before trading while the trade context is
+    unavailable</b> inserts <code>if(!IsTradeAllowed() || IsTradeContextBusy()) return;</code> before the
+    function-level statement that holds the first trade call. Anything after that point in the function
+    is skipped while trading is unavailable. Functions that return a value get no fix, because the right
+    value to return can't be known.
+</p>
 </body>
 </html>

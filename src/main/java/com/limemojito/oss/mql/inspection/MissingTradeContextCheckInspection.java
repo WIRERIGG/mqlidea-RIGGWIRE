@@ -50,7 +50,12 @@ public class MissingTradeContextCheckInspection extends MQL5SafetyInspectionBase
                 if (call != null
                         && !StatementAst.hasCall(body, "IsTradeAllowed")
                         && !StatementAst.hasCall(body, "IsTradeContextBusy")) {
-                    problems.add(createWeakWarning(manager, StatementAst.anchor(call, child.getNavigationElement()), MESSAGE, isOnTheFly));
+                    PsiElement anchor = StatementAst.anchor(call, child.getNavigationElement());
+                    ASTNode returnType = getReturnTypeNode(func);
+                    // void only (spec 005, D2): any other return would need an invented value
+                    problems.add(returnType != null && returnType.getElementType() == com.limemojito.oss.mql.psi.MQL4Elements.VOID_KEYWORD
+                            ? createWeakWarning(manager, anchor, MESSAGE, isOnTheFly, new TradeContextGuardFix())
+                            : createWeakWarning(manager, anchor, MESSAGE, isOnTheFly));
                 }
             }
         }
