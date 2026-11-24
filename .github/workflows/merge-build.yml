@@ -29,6 +29,16 @@ jobs:
           distribution: 'jetbrains'
           cache: 'gradle'
 
+      # gradle/gradle-daemon-jvm.properties asks for a JDK 25 daemon and has no download URLs,
+      # so install one; as the last setup-java step it also becomes JAVA_HOME. JDK 21 above stays
+      # installed, and compilation still targets Java 21 (options.release).
+      - name: Set up JDK 25 (Gradle daemon)
+        uses: actions/setup-java@v5
+        with:
+          check-latest: 'false'
+          java-version: '25'
+          distribution: 'temurin'
+
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@v6
         with:
