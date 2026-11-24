@@ -46,7 +46,9 @@ public class MQL4DocumentationProvider extends DocumentationProviderEx implement
     private static final Map<String, DocEntry> docEntryByText = new HashMap<>();
     private static final Map<String, DocEntry> docEntryByLink = new HashMap<>();
     private static final ClassLoader loader = MQL4DocumentationProvider.class.getClassLoader();
-    private static boolean resourcesLoadedFlag;
+    // Loaded once, then only read. Callers (completion, documentation) run on several threads,
+    // so loading is synchronized and the flag is volatile to publish the filled maps safely.
+    private static volatile boolean resourcesLoadedFlag;
 
 
     public MQL4DocumentationProvider() {
@@ -54,6 +56,13 @@ public class MQL4DocumentationProvider extends DocumentationProviderEx implement
     }
 
     private static void ensureResourcesAreLoaded() {
+        if (resourcesLoadedFlag) {
+            return;
+        }
+        loadResourcesOnce();
+    }
+
+    private static synchronized void loadResourcesOnce() {
         if (resourcesLoadedFlag) {
             return;
         }

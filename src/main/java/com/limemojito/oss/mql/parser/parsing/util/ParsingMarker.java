@@ -8,12 +8,14 @@ package com.limemojito.oss.mql.parser.parsing.util;
 import com.intellij.psi.tree.IElementType;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ParsingMarker extends IElementType {
 
-    private static final Map<IElementType, ParsingMarker> MARKERS_CACHE = new HashMap<>();
+    // Parsing runs on several indexing threads at once: a plain HashMap here threw
+    // ConcurrentModificationException from computeIfAbsent and could create duplicate markers.
+    private static final Map<IElementType, ParsingMarker> MARKERS_CACHE = new ConcurrentHashMap<>();
 
     @NotNull
     public final IElementType originalToken;
