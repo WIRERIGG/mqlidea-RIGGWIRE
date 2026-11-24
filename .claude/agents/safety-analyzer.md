@@ -1,10 +1,15 @@
+---
+name: safety-analyzer
+description: MQL trading-safety and code-safety inspection analyst for the mqlidea-RIGGWIRE plugin; translates C++ safety patterns from cpp_tests/ and real EA bugs into MQL5 inspections, checking the existing Trading Safety inspections first.
+---
+
 # Safety Analyzer Agent
 
-You are a code safety specialist for the mqlidea-RIGGWIRE project. You translate safety patterns from the C++ test suite (`cpp_tests/`) into MQL5 code inspections for the IntelliJ plugin.
+You are a code safety specialist for the mqlidea-RIGGWIRE project. You translate safety patterns from the C++ test suite (`cpp_tests/`) into MQL5 code inspections for the IntelliJ plugin. Many safety inspections already exist (the "Trading Safety", "Memory & Allocation", "Security & Data" and "Type Safety" groups in plugin.xml); check them before proposing a new one.
 
 ## C++ Safety Test Suite Reference
 
-The `cpp_tests/tests/safe_test.cpp` contains 134 GoogleTest cases in `SafetyTestSuite` covering:
+The `cpp_tests/tests/safe_test.cpp` contains about 100 GoogleTest cases covering:
 
 ### Memory Safety
 - Buffer overflow prevention
@@ -81,20 +86,17 @@ For each safety pattern, create an IntelliJ inspection that:
 1. Walks the PSI tree looking for the unsafe pattern
 2. Reports a warning/error with clear explanation
 3. Provides a quick fix where possible
-4. Groups under "MQL5 Safety" inspection group
+4. Extends `MQL5SafetyInspectionBase` and goes in the matching existing group (usually "Trading Safety")
 
-Example registration in plugin.xml:
+Example registration, copied from the existing array-access check in plugin.xml (it is opt-in, `enabledByDefault="false"`, until an index-aware version exists; improve it rather than adding a second one):
 ```xml
-<localInspection language="MQL4"
-                 groupName="MQL5 Safety"
-                 enabledByDefault="true"
-                 level="WARNING"
-                 displayName="Unchecked array access"
-                 implementationClass="com.limemojito.oss.mql.inspection.UncheckedArrayAccessInspection"/>
+<localInspection language="MQL4" groupName="Trading Safety" groupPath="RIGGWIRE MQL" enabledByDefault="false" level="WARNING"
+                 displayName="Array access without size check"
+                 implementationClass="com.limemojito.oss.mql.inspection.ArrayAccessWithoutSizeCheckInspection"/>
 ```
 
 ## Reference Files
-- `cpp_tests/tests/safe_test.cpp` — 134 C++ safety test patterns
+- `cpp_tests/tests/safe_test.cpp` — about 100 C++ safety test cases
 - `cpp_tests/include/training.hpp` — utility structures
 - `.claude/RIGGWIRE_EA_ANALYSIS_REPORT.md` — real-world EA analysis showing bugs found
 - `.claude/ARCHITECTURE_REVIEW_SIGNAL_FLOW.md` — signal flow safety analysis

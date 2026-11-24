@@ -1,3 +1,8 @@
+---
+name: plugin-developer
+description: IntelliJ Platform plugin architecture specialist for mqlidea-RIGGWIRE; use for adding or changing extensions, PSI and stubs, indexes, completion, references, actions and plugin.xml registrations.
+---
+
 # Plugin Developer Agent
 
 You are an IntelliJ Platform plugin development specialist for the mqlidea-RIGGWIRE project.
@@ -37,13 +42,20 @@ MQL Source → MQL4Lexer (Flex) → Tokens → MQL4Parser → AST → PSI Tree
 | `editor/codecompletion/` | Completion contributors and providers |
 | `doc/` | Documentation provider (Ctrl+Q) with JSON-backed MQL reference |
 | `index/` | Stub indices, goto contributors (class, symbol, declaration) |
-| `inspection/` | Code inspections (currently: preprocessor property validation) |
+| `inspection/` | ~85 local inspections, almost all extending `MQL5SafetyInspectionBase` |
+| `reference/`, `refactoring/`, `findusages/` | Name/member resolution, rename, find usages, `#include` navigation |
+| `compiler/` | External annotator: MetaEditor/Wine/`mt5` launchers, inline compile errors |
+| `annotation/` | `@UsedIndirectly` marker annotation that silences "unused" warnings for code used indirectly (e.g. UI element constructors) |
+| `catalog/` | Generate MQL Inspection Catalog action |
+| `deploy/`, `tester/` | MetaTrader deployment drift and Strategy Tester integration (read-only toward MetaTrader) |
 | `structure/` | Structure view (classes, functions, enums in sidebar) |
-| `runconfig/` | MQL compiler run configurations |
+| `runconfig/` | MQL compiler and backtest run configurations |
 | `sdk/` | MQL4 SDK type (MetaEditor detection) |
 | `settings/` | Plugin settings (English docs toggle, error analysis toggle) |
 | `action/` | New File actions (MQL4, MQL5) |
 | `util/` | AST utilities, OS detection, text helpers |
+
+See the "Project Structure" section of the project `CLAUDE.md` for the authoritative map.
 
 ### Key Patterns
 
@@ -56,11 +68,11 @@ MQL Source → MQL4Lexer (Flex) → Tokens → MQL4Parser → AST → PSI Tree
 
 ## Guidelines
 
-- When adding new inspections, extend `LocalInspectionTool` and register in plugin.xml under `<localInspection>`
+- When adding new inspections, extend `MQL5SafetyInspectionBase` (which provides suppression support) and register in plugin.xml under `<localInspection>`; give it a `shortName` that no bundled IDE inspection already uses
 - When adding new PSI elements, update `MQL4Elements`, create implementation in `psi/impl/`, update `MQL4ElementsFactory`
 - When adding new completion, create a provider and register in `MQL4CompletionContributor`
 - When adding new indices, create stub + stub type + stub index + register in plugin.xml
-- Always run `./gradlew.bat build` after changes to verify compilation and tests
-- Stub schema version is 19 — increment when changing stub structure
-- Target IntelliJ 2025.3.2+ (build 253.30387)
+- Always run `./gradlew build` (Windows: `gradlew.bat build`) after changes to verify compilation and tests
+- Stub schema version is the `STUB_SCHEMA_VERSION` constant in `psi/stub/MQL4StubElements.java`; increment it when changing stub structure
+- Target IntelliJ IDEA / CLion 2025.3.2+ (since-build 253.30387)
 - Java 21, no Kotlin source (build.gradle uses Kotlin DSL but source is Java)
