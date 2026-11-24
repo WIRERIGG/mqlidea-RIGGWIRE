@@ -1,6 +1,20 @@
 # 005 design gate and state
 
-**State:** S7 PRE-VERIFY complete. Execution (S8) waits for the owner's go.
+**State (2026-11-23):** built and verified on branch `005-quick-fixes` (from `master`), on the owner's go. Not pushed.
+Commits: `f82068d` D0+D4, `debc6cb` D3, `515ff2a` D1, `37fc0b6` D2 (+docs). Each was committed with its own tests passing.
+
+**Verification:**
+- `MqlTradingFixesTest`: 17/17.
+- Red phase first: 15 failed before any code. Two failures were test-side text-block indentation errors, shown wrong from the actual output and corrected; no fix changed.
+- Mutants:
+  - continue in any loop: killed by the hang tripwire test;
+  - guard for any return type: killed by the non-void test;
+  - outermost loop: killed by the nested-loop test.
+- G1 `./gradlew build`: 723 tests; only the 4 known Windows failures (also failing on baseline).
+- G5: all 16 real fix outputs compile in MetaEditor 4 5.0.0.2415 under `#property strict` with 0 errors. Two class-only fixtures needed an empty `OnTick` (error 356 is about the missing entry point, not the fix).
+- Not run: G2 corpus gate and G3 harness (MQL5-only, so they measure nothing for these MQL4 fixes); G4 verifyPlugin (release step).
+
+**Previous state:** S7 PRE-VERIFY complete; execution waited for the owner's go.
 **Baseline:** `bc21397` (branch `chore/agent-definitions-fix`; the package files are untracked, nothing committed)
 **Package hash (rev 3):** sha256 over spec.md + plan.md + tasks.md + premortem.md + lattice.md, concatenated in that order =
 `482261c53024480520bff802343a8dfb8b0a60d411c3505083bb3970eb60e491`
