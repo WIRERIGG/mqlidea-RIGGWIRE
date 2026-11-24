@@ -135,29 +135,5 @@
     }
   },
   "enableAllProjectMcpServers": false,
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "cmake.*--build",
-        "hooks": [
-          {
-            "type": "command",
-            "command": ".claude/hooks/build_monitor.sh monitor_last_build",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "command",
-            "command": ".claude/hooks/file_open_monitor.sh \"$TOOL_INPUT_file_path\"",
-            "timeout": 30
-          }
-        ]
-      }
-    ]
-  },
   "outputStyle": "default"
 }
