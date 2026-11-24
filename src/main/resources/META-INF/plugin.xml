@@ -665,6 +665,7 @@
         <!--suppress PluginXmlI18n -->
         <localInspection language="MQL4" groupName="Trading-Specific" groupPath="RIGGWIRE MQL" enabledByDefault="false" level="WARNING"
                          displayName="Hardcoded values in trading operation"
+                         shortName="MqlMagicNumber"
                          implementationClass="com.limemojito.oss.mql.inspection.MagicNumberInspection"/>
         <!--suppress PluginXmlI18n -->
         <localInspection language="MQL4" groupName="Trading-Specific" groupPath="RIGGWIRE MQL" enabledByDefault="true" level="WARNING"

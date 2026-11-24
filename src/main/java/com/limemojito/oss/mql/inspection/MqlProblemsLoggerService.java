@@ -161,7 +161,7 @@ public final class MqlProblemsLoggerService implements Disposable {
             Map.entry("UnusedParameter", "Remove unused parameter or prefix with /* unused */"),
             Map.entry("TodoFixme", "Resolve the TODO/FIXME item or create a tracking issue"),
             // Trading-Specific
-            Map.entry("MagicNumber", "Replace hardcoded values with named constants or input parameters"),
+            Map.entry("MqlMagicNumber", "Replace hardcoded values with named constants or input parameters"),
             Map.entry("ReturnValueIgnored", "Check return value: if(!FunctionCall()) { Print(\"Error\"); }"),
             Map.entry("VirtualCallInConstructor", "Move virtual method call out of constructor/destructor into a separate Init() method"),
             Map.entry("RepeatedApiCall", "Cache API call result: static double cachedSpread = 0; recalculate on new bar only"),
