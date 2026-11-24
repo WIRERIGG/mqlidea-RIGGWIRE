@@ -26,6 +26,10 @@ import java.util.Set;
  *     gave no "undeclared identifier".</li>
  *     <li>{@code mql4-only-functions.json}: catalog functions MQL5 doesn't have ({@code OrderLots},
  *     {@code TimeHour}, ...). {@code Name();} gave "undeclared identifier".</li>
+ *     <li>{@code mql4-predefined-names.json}: MQL4's predefined variables and its upper-case bool
+ *     constants that no doc catalog lists ({@code Ask}, {@code High}, {@code TRUE}, ...). MetaEditor 4
+ *     (5.0.0.2415, {@code #property strict}) compiled each with 0 errors; MetaEditor 5 (5.0.0.5833)
+ *     rejects {@code Ask}, {@code TRUE} and {@code FALSE}, so callers must scope these to MQL4.</li>
  * </ul>
  */
 public final class MqlBuiltinFunctions {
@@ -33,6 +37,7 @@ public final class MqlBuiltinFunctions {
     private static final Set<String> FUNCTIONS = load("mql5-builtin-functions.json");
     private static final Set<String> NAMES = load("mql5-builtin-names.json");
     private static final Set<String> MQL4_ONLY = load("mql4-only-functions.json");
+    private static final Set<String> MQL4_PREDEFINED = load("mql4-predefined-names.json");
 
     private MqlBuiltinFunctions() {
     }
@@ -48,6 +53,11 @@ public final class MqlBuiltinFunctions {
 
     public static boolean isMql4Only(@NotNull String name) {
         return MQL4_ONLY.contains(name);
+    }
+
+    /** An MQL4 predefined variable or upper-case bool constant ({@code Ask}, {@code TRUE}); MQL4 code only. */
+    public static boolean isMql4PredefinedName(@NotNull String name) {
+        return MQL4_PREDEFINED.contains(name);
     }
 
     private static Set<String> load(@NotNull String resource) {

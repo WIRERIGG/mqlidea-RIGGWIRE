@@ -76,6 +76,10 @@ public class UndeclaredIdentifierInspection extends MQL5SafetyInspectionBase {
         }
         PsiElement psi = identifier.getPsi();
         PsiFile file = psi.getContainingFile();
+        if (com.limemojito.oss.mql.MqlBuiltinFunctions.isMql4PredefinedName(name)
+                && (com.limemojito.oss.mql.MqlDialect.isMql4(file) || UndeclaredNames.inMql4OnlyBranch(identifier))) {
+            return false; // Ask, High[0], TRUE: predefined in MQL4 only (MetaEditor 5 rejects them)
+        }
         return MqlResolveUtil.resolve(psi, name).isEmpty()
                 && !MqlVisibleNames.isDeclared(name, file, com.limemojito.oss.mql.MqlDialect.isMql5(file))
                 && !UndeclaredNames.isPastedByMacro(name, file)

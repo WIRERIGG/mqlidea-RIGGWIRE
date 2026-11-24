@@ -128,6 +128,45 @@ public class UndeclaredIdentifierInspectionTest extends BasePlatformTestCase {
         assertEquals(List.of(), undeclared("test.mq4", code));
     }
 
+    /** MetaEditor 4 compiles every one of these with 0 errors (spec 005, defect D1). */
+    public void testMql4PredefinedVariablesAndUpperCaseBoolsAreDeclared() {
+        String code = """
+                void OnTick()
+                  {
+                   double a = Ask, b = Bid, h = High[0], l = Low[0], o = Open[0], c = Close[0];
+                   datetime t = Time[0]; long v = Volume[0];
+                   bool f = FALSE, u = TRUE;
+                   Print(a, b, h, l, o, c, t, v, f, u);
+                  }
+                """;
+        assertEquals(List.of(), undeclared("ea.mq4", code));
+    }
+
+    /** MetaEditor 5 rejects these three: the MQL4 names must not leak into MQL5. */
+    public void testMql4PredefinedNamesStayUndeclaredInMql5() {
+        String code = "void OnStart() { double a = Ask; bool f = FALSE, u = TRUE; Print(a, f, u); }\n";
+        assertEquals(List.of("'Ask' - undeclared identifier", "'FALSE' - undeclared identifier",
+                "'TRUE' - undeclared identifier"), undeclared("script.mq5", code));
+    }
+
+    public void testMisspeltPredefinedNameIsStillFlaggedInMql4() {
+        assertEquals(List.of("'Aks' - undeclared identifier"),
+                undeclared("ea.mq4", "void OnTick() { double a = Aks; Print(a); }\n"));
+    }
+
+    public void testMql4PredefinedNameInMql4OnlyBranchOfMql5File() {
+        String code = """
+                void OnTick()
+                  {
+                #ifdef __MQL4__
+                   double a = Ask;
+                   Print(a);
+                #endif
+                  }
+                """;
+        assertEquals(List.of(), undeclared("ea.mq5", code));
+    }
+
     public void testVariablesDeclaredAfterAStructBodyAreGlobals() {
         String code = """
                 struct Settings
