@@ -512,6 +512,17 @@ public abstract class MQL5SafetyInspectionBase extends LocalInspectionTool {
                 ProblemHighlightType.WEAK_WARNING, true, fixes);
     }
 
+    /** Weak-warning variant carrying {@link LocalQuickFix}es that keeps the caller's {@code onTheFly}. */
+    @NotNull
+    protected ProblemDescriptor createWeakWarning(@NotNull InspectionManager manager,
+                                                  @NotNull PsiElement element,
+                                                  @NotNull String message,
+                                                  boolean onTheFly,
+                                                  @NotNull LocalQuickFix... fixes) {
+        return manager.createProblemDescriptor(element, element, message,
+                ProblemHighlightType.WEAK_WARNING, onTheFly, fixes);
+    }
+
     protected boolean isEventHandler(@NotNull MQL4FunctionElement function) {
         // a method named OnTick in a class body is not the terminal's event handler
         return isTopLevel(function) && MQL5_EVENT_HANDLERS.contains(function.getFunctionName());

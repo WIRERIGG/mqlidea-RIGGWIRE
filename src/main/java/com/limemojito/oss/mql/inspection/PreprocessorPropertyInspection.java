@@ -7,7 +7,6 @@
 package com.limemojito.oss.mql.inspection;
 
 import com.intellij.codeInspection.InspectionManager;
-import com.intellij.codeInspection.LocalInspectionTool;
 import com.intellij.codeInspection.LocalQuickFix;
 import com.intellij.codeInspection.ProblemDescriptor;
 import com.intellij.codeInspection.ProblemHighlightType;
@@ -38,7 +37,8 @@ import static com.limemojito.oss.mql.psi.MQL4Elements.IDENTIFIER;
 import static com.limemojito.oss.mql.psi.MQL4Elements.INTEGER_LITERAL;
 import static com.limemojito.oss.mql.psi.MQL4Elements.STRING_LITERAL;
 
-public class PreprocessorPropertyInspection extends LocalInspectionTool {
+/** On {@link MQL5SafetyInspectionBase} only for its {@code //noinspection} suppression; reporting is its own. */
+public class PreprocessorPropertyInspection extends MQL5SafetyInspectionBase {
 
     private static final String UNKNOWN_PROPERTY_WARNING = "Unknown property";
     private static final String ARGUMENT_EXPECTED_WARNING = "Argument is expected";
