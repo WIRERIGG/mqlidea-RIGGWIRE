@@ -76,4 +76,52 @@ public class MqlTradingFixesTest extends BasePlatformTestCase {
                 .map(SuppressQuickFix::getName).toList();
         assertEquals(List.of("Suppress 'PreprocessorProperty' for file"), names);
     }
+    // ---------------- D3: RefreshRates ----------------
+
+    public void testRefreshRatesFirstInTheLoopBlock() {
+        String text = apply(new MissingRefreshRatesInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   for(int i = 0; i < 3; i++)
+                     {
+                      double p = Bid;
+                      Print(p);
+                     }
+                  }
+                """, REFRESH);
+        assertTrue(text, text.contains("     {\n      RefreshRates();\n      double p = Bid;"));
+        assertWarningGone("RefreshRates()");
+    }
+
+    public void testRefreshRatesInlineBlockAndInnermostLoop() {
+        String inline = apply(new MissingRefreshRatesInspection(), "ea.mq4",
+                "void OnTick() { while(true) { double p = Ask; if(p > 1) break; } }\n", REFRESH);
+        assertTrue(inline, inline.contains("while(true) { RefreshRates(); double p = Ask;"));
+
+        String nested = apply(new MissingRefreshRatesInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   for(int i = 0; i < 3; i++)
+                     {
+                      double a = Ask;
+                      for(int j = 0; j < 3; j++)
+                        {
+                         double b = Bid;
+                        }
+                     }
+                  }
+                """, REFRESH);
+        assertTrue(nested, nested.contains("        {\n         RefreshRates();\n         double b = Bid;"));
+        assertEquals(nested, 1, nested.split("RefreshRates", -1).length - 1);
+    }
+
+    /** Tripwire F3: a brace-less loop body is reported but gets no fix. */
+    public void testNoRefreshRatesFixForBracelessLoop() {
+        myFixture.configureByText("ea.mq4", "void OnTick() { double p; for(int i = 0; i < 3; i++) p = Bid; Print(p); }\n");
+        myFixture.enableInspections(new MissingRefreshRatesInspection());
+        List<String> warnings = myFixture.doHighlighting().stream().map(HighlightInfo::getDescription)
+                .filter(d -> d != null && d.contains("RefreshRates()")).toList();
+        assertEquals(1, warnings.size());
+        assertEquals(List.of(), myFixture.getAllQuickFixes().stream().filter(a -> a.getText().contains(REFRESH)).toList());
+    }
 }

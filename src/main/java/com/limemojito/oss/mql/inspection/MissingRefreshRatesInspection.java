@@ -41,22 +41,50 @@ public class MissingRefreshRatesInspection extends MQL5SafetyInspectionBase {
             if (child instanceof MQL4FunctionElement func && !func.isDeclaration()) {
                 ASTNode body = findBracketsBlock(child);
                 if (body == null) continue;
-                boolean[] usesStalePrice = {false};
-                StatementAst.forEachDescendant(body, StatementAst.LOOP_STATEMENTS, loop -> {
-                    if (usesStalePrice[0]) return;
-                    ASTNode loopBody = StatementAst.findLoopBody(loop);
-                    if (loopBody == null) return;
-                    if (StatementAst.hasIdentifier(loopBody, "Bid") || StatementAst.hasIdentifier(loopBody, "Ask")
-                            || marketInfoBidAsk(loopBody)) {
-                        usesStalePrice[0] = true;
-                    }
-                });
-                if (usesStalePrice[0] && !StatementAst.hasCall(body, "RefreshRates")) {
-                    problems.add(createWeakWarning(manager, child.getNavigationElement(), MESSAGE, isOnTheFly));
+                ASTNode loopBody = stalePriceLoopBody(body);
+                if (loopBody != null && !StatementAst.hasCall(body, "RefreshRates")) {
+                    PsiElement anchor = child.getNavigationElement();
+                    problems.add(StatementAst.isCodeBlock(loopBody)
+                            ? createWeakWarning(manager, anchor, MESSAGE, isOnTheFly, new RefreshRatesInLoopFix())
+                            : createWeakWarning(manager, anchor, MESSAGE, isOnTheFly));
                 }
             }
         }
         return problems.toArray(ProblemDescriptor.EMPTY_ARRAY);
+    }
+
+    /**
+     * The body of the innermost loop in {@code functionBody} that reads live prices: a loop whose body reads them
+     * and holds no loop that also does. Null when no loop reads prices. The inspection reports on non-null and
+     * {@link RefreshRatesInLoopFix} inserts into the same body, so the two can't disagree.
+     */
+    @org.jetbrains.annotations.Nullable
+    static ASTNode stalePriceLoopBody(@NotNull ASTNode functionBody) {
+        List<ASTNode> reading = new java.util.ArrayList<>();
+        StatementAst.forEachDescendant(functionBody, StatementAst.LOOP_STATEMENTS, loop -> {
+            ASTNode loopBody = StatementAst.findLoopBody(loop);
+            if (loopBody != null && readsPrice(loopBody)) {
+                reading.add(loopBody);
+            }
+        });
+        for (ASTNode candidate : reading) {
+            boolean holdsAnother = false;
+            for (ASTNode other : reading) {
+                if (other != candidate && candidate.getTextRange().contains(other.getTextRange())) {
+                    holdsAnother = true;
+                    break;
+                }
+            }
+            if (!holdsAnother) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static boolean readsPrice(@NotNull ASTNode loopBody) {
+        return StatementAst.hasIdentifier(loopBody, "Bid") || StatementAst.hasIdentifier(loopBody, "Ask")
+                || marketInfoBidAsk(loopBody);
     }
 
     /** True when a {@code MarketInfo(...)} call in {@code loopBody} requests {@code MODE_BID}/{@code MODE_ASK}. */

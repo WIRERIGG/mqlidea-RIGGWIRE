@@ -9,5 +9,10 @@ Reports live prices (<code>Bid</code>/<code>Ask</code>, or <code>MarketInfo()</c
     <code>RefreshRates()</code> inside the loop before each price read (typically before retrying
     a trade operation) so the values reflect the current market.
 </p>
+<p>
+    Quick-fix: <b>Call RefreshRates() at the start of the loop</b> inserts <code>RefreshRates();</code> as
+    the first statement of the innermost loop that reads prices. It is offered only when that loop body is
+    in braces.
+</p>
 </body>
 </html>
