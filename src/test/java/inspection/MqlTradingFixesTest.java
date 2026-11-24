@@ -124,4 +124,88 @@ public class MqlTradingFixesTest extends BasePlatformTestCase {
         assertEquals(1, warnings.size());
         assertEquals(List.of(), myFixture.getAllQuickFixes().stream().filter(a -> a.getText().contains(REFRESH)).toList());
     }
+
+    // ---------------- D1: OrderSelect ----------------
+
+    public void testOrderSelectInForLoopSkipsTheOrder() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   for(int i = OrdersTotal() - 1; i >= 0; i--)
+                     {
+                      OrderSelect(i, SELECT_BY_POS, MODE_TRADES);
+                      Print(OrderTicket());
+                     }
+                  }
+                """, SKIP);
+        assertTrue(text, text.contains("      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;\n      Print(OrderTicket());"));
+        assertWarningGone("OrderSelect() result ignored");
+    }
+
+    public void testOrderSelectWithExpressionInitAndCallUpdateSkips() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", """
+                int i;
+                void Next(int &k) { k++; }
+                void OnTick() { for(i = 0; i < OrdersTotal(); Next(i)) { OrderSelect(i, SELECT_BY_POS); } }
+                """, SKIP);
+        assertTrue(text, text.contains("{ if(!OrderSelect(i, SELECT_BY_POS)) continue; }"));
+    }
+
+    public void testOrderSelectInForWithSemicolonStringInHeaderSkips() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", """
+                void OnTick() { for(string s = ";"; StringLen(s) < 3; s = s + ";") { OrderSelect(0, SELECT_BY_POS); } }
+                """, SKIP);
+        assertTrue(text, text.contains("if(!OrderSelect(0, SELECT_BY_POS)) continue;"));
+    }
+
+    public void testOrderSelectInBracelessForStaysOneStatement() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4",
+                "void OnTick() { for(int i = 0; i < 3; i++) OrderSelect(i, SELECT_BY_POS); }\n", SKIP);
+        assertTrue(text, text.contains("for(int i = 0; i < 3; i++) if(!OrderSelect(i, SELECT_BY_POS)) continue; }"));
+    }
+
+    public void testOrderSelectInSwitchInsideForSkips() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   for(int i = 0; i < 3; i++)
+                      switch(i)
+                        {
+                         case 1:
+                            OrderSelect(i, SELECT_BY_POS);
+                            break;
+                        }
+                  }
+                """, SKIP);
+        assertTrue(text, text.contains("case 1:\n            if(!OrderSelect(i, SELECT_BY_POS)) continue;\n            break;"));
+    }
+
+    /** Tripwire F1: continue in these loops would skip the counter advance and hang OnTick. */
+    public void testOrderSelectNeverUsesContinueWhereItCouldHang() {
+        String[] loops = {
+                "void OnTick() { int i = 0; while(i < 3) { OrderSelect(i, SELECT_BY_POS); i++; } }\n",
+                "void OnTick() { int i = 0; do { OrderSelect(i, SELECT_BY_POS); i++; } while(i < 3); }\n",
+                "void OnTick() { for(;;) { OrderSelect(0, SELECT_BY_POS); break; } }\n",
+                "void OnTick() { int i; for(i = 0; i < 3;) { OrderSelect(i, SELECT_BY_POS); i++; } }\n",
+                "void OnTick() { for(int j = 0; j < 2; j++) { int i = 0; while(i < 3) { OrderSelect(i, SELECT_BY_POS); i++; } } }\n",
+        };
+        for (String code : loops) {
+            assertEquals(code, List.of(), fixes(new OrderSelectUncheckedInspection(), "ea.mq4", code, SKIP));
+            String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", code, WRAP);
+            assertFalse(code + " -> " + text, text.contains("continue"));
+            assertTrue(text, text.contains("if(!OrderSelect("));
+        }
+    }
+
+    public void testOrderSelectOutsideAnyLoopIsLogged() {
+        String text = apply(new OrderSelectUncheckedInspection(), "ea.mq4", """
+                void OnTick()
+                  {
+                   OrderSelect(12345, SELECT_BY_TICKET);
+                   Print(OrderLots());
+                  }
+                """, WRAP);
+        assertTrue(text, text.contains("   if(!OrderSelect(12345, SELECT_BY_TICKET))\n      Print(__FUNCTION__, \": OrderSelect failed, error \", GetLastError());\n   Print(OrderLots());"));
+        assertWarningGone("OrderSelect() result ignored");
+    }
 }

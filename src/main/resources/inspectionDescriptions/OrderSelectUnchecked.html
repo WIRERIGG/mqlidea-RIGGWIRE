@@ -9,5 +9,12 @@ Reports an <code>OrderSelect()</code> call whose boolean result is ignored (MQL4
     Always check the return value before reading order properties:
     <code>if(OrderSelect(i, SELECT_BY_POS)) { ... }</code>.
 </p>
+<p>
+    Quick-fix: in a <code>for</code> loop whose header advances the counter, <b>Skip the order if
+    OrderSelect() fails</b> rewrites the call as <code>if(!OrderSelect(...)) continue;</code>. Anywhere
+    else (<code>while</code>, <code>do</code>, <code>for(;;)</code>, or no loop) <code>continue</code> could
+    skip the counter update and hang the handler, so the fix only wraps the call in a check that prints
+    the error. The code after it still reads order data, so finish that branch by hand.
+</p>
 </body>
 </html>

@@ -53,7 +53,10 @@ public class OrderSelectUncheckedInspection extends MQL5SafetyInspectionBase {
                     }
                 });
                 if (offending[0] != null) {
-                    problems.add(createWeakWarning(manager, StatementAst.anchor(offending[0], child.getNavigationElement()), MESSAGE, isOnTheFly));
+                    com.intellij.codeInspection.LocalQuickFix fix = SkipOrderOnSelectFailureFix.canContinue(offending[0], body)
+                            ? new SkipOrderOnSelectFailureFix()
+                            : new WrapCallInFailureCheckFix("OrderSelect", true);
+                    problems.add(createWeakWarning(manager, StatementAst.anchor(offending[0], child.getNavigationElement()), MESSAGE, isOnTheFly, fix));
                 }
             }
         }
