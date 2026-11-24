@@ -16,11 +16,13 @@ An IntelliJ Platform plugin (`io.riggwire.mql`, v2026.1.11) providing MQL4/MQL5 
 ## Build
 
 ```bash
-# macOS: use the CLion (or IntelliJ) bundled JBR 21 as JAVA_HOME
-export JAVA_HOME=/Applications/CLion.app/Contents/jbr/Contents/Home
+# The launcher needs any JDK (JAVA_HOME or java on PATH); the daemon's JDK 25 is auto-detected from
+# gradle/gradle-daemon-jvm.properties. Never commit a JDK path to gradle.properties (macOS and Windows share this repo).
+# macOS:   export JAVA_HOME=/Applications/CLion.app/Contents/jbr/Contents/Home
+# Windows: export JAVA_HOME="/c/Program Files/JetBrains/IntelliJ IDEA <version>/jbr"   (Git Bash; or use gradlew.bat)
 ./gradlew build          # compile (-Werror on deprecation) + test
 ./gradlew verifyPlugin verifyPluginStructure   # NOT part of build; run before a release
-./gradlew test           # tests only (699 pass)
+./gradlew test           # tests only (706 tests, 3 skipped; on Windows 4 fail: Mt5MirrorTest path separators, MqlCompilerServiceTest launcher count)
 ./gradlew buildPlugin     # produces build/distributions/mqlidea-<version>.zip (on a release, also update README's version, test count and feature list)
 tools/publish-local-repo.sh   # copies that zip to ~/.mqlidea-repo + writes updatePlugins.xml
 tools/corpus-gate.sh          # ratchet over real MQL corpora (needs a local MetaTrader install)
@@ -62,7 +64,7 @@ src/main/java/com/limemojito/oss/mql/
 ├── editor/                             # syntax highlighter, semantic annotator, color settings,
 │                                       #   commenter, brace matcher, folding, formatter, completion,
 │                                       #   parameter info
-├── inspection/                         # ~80 local inspections (MQL5SafetyInspectionBase + StatementAst)
+├── inspection/                         # 86 local + 1 global inspections (MQL5SafetyInspectionBase + StatementAst)
 ├── compiler/                           # ExternalAnnotator: mt5/Wine/MetaEditor launchers +
 │                                       #   MqlCompilerService (inline compile errors, memoised)
 ├── reference/ , refactoring/ , findusages/   # resolve, rename, find usages, #include navigation
@@ -77,16 +79,18 @@ src/main/resources/
 ├── META-INF/plugin.xml                 # ALL extension points registered here
 ├── icons/ , inspectionDescriptions/ , liveTemplates/ , mql/ (doc HTML + JSON catalogs)
 
-src/test/                               # 663 tests: parser, resolve, inspections, compiler, MetaTrader workflow
+src/test/                               # 706 tests: parser, resolve, inspections, compiler, MetaTrader workflow
 ```
 
 ## Rules
 
 - Be honest and genuinely helpful for real MQL4/MQL5 projects; detect errors early and inline. Prefer add/enhance over remove.
 - All new extensions MUST be registered in `plugin.xml`; removing an extension means removing its registration too.
-- All existing tests must pass after changes (`./gradlew test` — 663). Delete only tests covering deliberately-removed features.
+- All existing tests must pass after changes (`./gradlew test` — 706). Delete only tests covering deliberately-removed features.
 - Source is **Java 21** (not Kotlin). Both MQL4 and MQL5 use `language="MQL4"` in plugin.xml.
-- Stub schema version is **27** — increment when changing stub structure.
+- Stub schema version is `STUB_SCHEMA_VERSION` in `psi/stub/MQL4StubElements.java` (currently **29**) — increment when changing stub structure.
+- Static caches reached from the lexer, parser, indexer or completion run on several threads at once: use `ConcurrentHashMap` or load once under a lock, never a lazily filled plain `HashMap`.
+- Inspection short names must not collide with bundled IDE inspections (IDEA's Java plugin registers e.g. `MagicNumber`); set `shortName` in plugin.xml when the class name would collide.
 - Respect the platform threading model: PSI/index access under read actions; long work off the EDT; actions override `getActionUpdateThread()`; index-backed extensions guard for dumb mode and call `ProgressManager.checkCanceled()`.
 - Never swallow `ProcessCanceledException` (it extends `RuntimeException`) — always let it propagate.
 - Run `./gradlew build` to verify after every change.
