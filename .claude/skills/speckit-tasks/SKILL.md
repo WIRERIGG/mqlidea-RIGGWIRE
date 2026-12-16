@@ -21,14 +21,16 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 ## Pre-Execution Checks
 
+- **Thinking gate (second layer; the first is the `UserPromptExpansion` hook in `.claude/settings.json`)**: before anything else, run `bash .specify/scripts/bash/thinking-gate.sh tasks <feature-dir>` (feature dir as `SPECIFY_FEATURE_DIRECTORY`, else `.specify/feature.json`). Obey its exit code: any non-zero exit means STOP and report its output verbatim; never proceed, and never work around a refusal.
+
 **Check for extension hooks (before tasks generation)**:
 - Check if `.specify/extensions.yml` exists in the project root.
 - If it exists, read it and look for entries under the `hooks.before_tasks` key
-- If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue normally
+- **FAIL-CLOSED RULE (thinking gate):** if the YAML cannot be parsed or is invalid, or a mandatory (`optional: false`) hook's command is not available, STOP before doing any of this skill's work: report that `.specify/extensions.yml` could not be read (include the parser error) or which hook command is missing, and end the command. Never proceed past this point; a skipped mandatory hook is a failure, not a warning.
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
-  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation, unless the hook is mandatory (`optional: false`): a mandatory hook with a non-empty `condition` is never skipped, apply the FAIL-CLOSED RULE above
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Optional hook** (`optional: true`):
@@ -96,11 +98,11 @@ You **MUST** consider the user input before proceeding (if not empty).
 Check if `.specify/extensions.yml` exists in the project root.
 - If it does not exist, or no hooks are registered under `hooks.after_tasks`, skip to the Completion Report.
 - If it exists, read it and look for entries under the `hooks.after_tasks` key.
-- If the YAML cannot be parsed or is invalid, do not skip silently: tell the user that `.specify/extensions.yml` could not be read (include the parser error) and that no hooks were checked, including any mandatory (`optional: false`) hooks registered there, then continue to the Completion Report.
+- **FAIL-CLOSED RULE (thinking gate):** if the YAML cannot be parsed or is invalid, or a mandatory (`optional: false`) hook's command is not available, do not continue to the Completion Report as if it passed. End the skill with a line `FAIL: <output file> was not written (<reason>)` that names the file the hook would have written (`specs/<feature>/premortem.md` after specify, `specs/<feature>/lattice.md` after plan, otherwise `.specify/extensions.yml`). After a mandatory hook finishes, check that the output file its prompt names exists; a missing file is the same FAIL line. The next stage's thinking gate (`.specify/scripts/bash/thinking-gate.sh`) then blocks.
 - Filter out hooks where `enabled` is explicitly `false`. Treat hooks without an `enabled` field as enabled by default.
 - For each remaining hook, do **not** attempt to interpret or evaluate hook `condition` expressions:
   - If the hook has no `condition` field, or it is null/empty, treat the hook as executable
-  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation
+  - If the hook defines a non-empty `condition`, skip the hook and leave condition evaluation to the HookExecutor implementation, unless the hook is mandatory (`optional: false`): a mandatory hook with a non-empty `condition` is never skipped, apply the FAIL-CLOSED RULE above
 - When constructing command invocations from hook command names, replace dots (`.`) with hyphens (`-`). For example, `speckit.git.commit` → `/speckit-git-commit`.
 - For each executable hook, output the following based on its `optional` flag:
   - **Mandatory hook** (`optional: false`) — **You MUST emit `EXECUTE_COMMAND:` for each mandatory hook**:

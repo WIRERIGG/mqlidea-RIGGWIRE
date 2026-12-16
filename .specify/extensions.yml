@@ -8,7 +8,7 @@ hooks:
       enabled: true
       optional: false
       description: "Pre-mortem on the spec: kill, shrink or reroute the feature before any planning"
-      prompt: "Invert the spec just written; save the result to specs/<feature>/premortem.md"
+      prompt: "Invert the spec just written; save the result to specs/<feature>/premortem.md. The file MUST contain a line of the form **Verdict: GO|SHRINK|DIRECT PATH|DROP[, then go][, note]** (use SHRINK, then go. only after the spec was shrunk); the thinking gate refuses /speckit-plan without it"
   after_plan:
     - extension: riggwire-thinking
       command: latticework

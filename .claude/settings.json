@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptExpansion": [
+      {
+        "matcher": "speckit-plan|speckit-tasks",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'g=\"${CLAUDE_PROJECT_DIR:-.}/.specify/scripts/bash/thinking-gate.sh\"; if [ ! -f \"$g\" ]; then echo \"thinking gate script missing: $g\" >&2; exit 2; fi; exec bash \"$g\" --hook'"
+          }
+        ]
+      }
+    ]
+  }
+}
